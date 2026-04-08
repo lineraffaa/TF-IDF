@@ -1,16 +1,15 @@
-
 import string
 import numpy as np
+from collections import defaultdict
+        
+from math import log
+
 documents = [
 
     "O gato preto subiu no telhado para caçar aves.",
-
     "Cachorros grandes precisam de muito espaço para correr.",
-
     "O gato e o cachorro são animais domésticos populares.",
-
     "Aviões grandes decolam rapidamente do aeroporto.",
-
     "O cachorro preto correu atrás do gato pelo jardim."
 
 ]
@@ -47,69 +46,49 @@ querytoken = processamento(query)
 vocabulario =  sorted(set(palavra for doc in docstoken for palavra in doc))
 
 
-tfmatriz = []
-tf_matrix = np.zeros((len(vocabulario), len(documents)))
+vocab_index = {palavra: idx for idx, palavra in enumerate(vocabulario)}
 
+vetor = [0] * len(vocab_index)
 
+tf_matrix = defaultdict(lambda: defaultdict(int))
 
+for i, frase in enumerate(docstoken):
+    for palavra in frase:
+            j = vocab_index[palavra]
+            tf_matrix[i][j] += 1 
+            vetor[j] += 1
+              
+            
+for i, f in enumerate(docstoken):
+    for palavra in f: 
+        j = vocab_index[palavra]
+        tam = len(f)
+        tf_matrix[i][j] = tf_matrix[i][j] / tam
+
+               
+idf = [0] * len(vocab_index)       
+#! calculo IDF 
 for i, doc in enumerate(docstoken):
-  for j in doc:
-        k = vocabulario.index(j)
-        tf_matrix[k][i] += 1
+    for palavra in doc:
 
-#print(tf_matrix)
-
-
-tamanho = len(documents)
-
-idf = []
-#! calculo idf
-for t in vocabulario:
-    df = sum(1 for doc in docstoken if t in doc)
-    idf.append(np.log(tamanho/df))
-    
-idf = np.array(idf)
-
-
-#* TF-IDF
-tfidf = tf_matrix * idf.reshape(-1,1)
-
-    
-#* vetor query 
-queryvetor = np.zeros(len(vocabulario))
-index = {p: i for i, p in enumerate(vocabulario)}
-for i in querytoken:
-    if i in index:
-     queryvetor[index[i]] += 1
+        j = vocab_index[palavra]
+        idf[j] = log(len(docstoken)/vetor[j])
         
-queryvetor = queryvetor * idf
 
 
+# !TF-iDF
 
-def similaridade(vetor1, vetor2):
-    #! produto escalar
-    dot = np.dot(vetor1,vetor2)
-    #!comprimento do vetor 
-    norm = np.linalg.norm(vetor1) * np.linalg.norm(vetor2)  
-    return dot / norm if norm != 0 else 0
-
-
-scores = []
-
-for k in range(len(documents)):
-    documentov = tfidf[:,k]
-    
-    score = similaridade(queryvetor, documentov)
-    scores.append(score)
-    
-    
-ranking = sorted(
-    [(i, score) for i, score in enumerate(scores)],
-    key=lambda x: x[1],
-    reverse=True
-)
-
-for i, score in ranking:
-    print(f"Doc {i+1} - Score: {score:.4f}")
-    print(documents[i])
-
+matriz = defaultdict(lambda: defaultdict(int))
+resultado = defaultdict(lambda: defaultdict(int))
+for i, doc in enumerate(docstoken):
+    for palavra in querytoken:
+        j = vocab_index[palavra]
+        matriz[i][j] = tf_matrix[i][j] * idf[j]
+    resultado[i] = sum(matriz[i].values())
+ 
+ 
+resultado = sorted(resultado.items(), key=lambda x: x[1], reverse=True)
+for i, secore in resultado:
+  
+    print(docstoken[i], "frase")
+    print(secore, "score")
